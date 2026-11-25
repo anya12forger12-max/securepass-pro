@@ -58,7 +58,9 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(
-        inDialog(find.byType(TextField)), '1234');
+        inDialog(find.byKey(const Key('current-vault-pin'))), '2468');
+    await tester.enterText(
+        inDialog(find.byKey(const Key('new-vault-pin'))), '1234');
     await tester.tap(find.text('Update PIN'));
     await tester.pumpAndSettle();
 

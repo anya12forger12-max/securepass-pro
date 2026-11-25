@@ -101,6 +101,23 @@ void main() {
     expect(find.text('Add entry'), findsOneWidget);
     container.dispose();
   });
+
+  test('PIN change requires the current PIN', () async {
+    final vault = VaultService();
+    vault.pbkdf2IterationsOverride = 1000;
+    await vault.initialize();
+    expect(await vault.setVaultPin('1234'), isTrue);
+
+    // No current PIN, or a wrong one: the stored credential must survive.
+    expect(await vault.setVaultPin('9999'), isFalse);
+    expect(await vault.setVaultPin('9999', currentPin: '0000'), isFalse);
+    expect(await vault.verifyVaultPin('1234'), isTrue);
+    expect(await vault.verifyVaultPin('9999'), isFalse);
+
+    expect(await vault.setVaultPin('9999', currentPin: '1234'), isTrue);
+    expect(await vault.verifyVaultPin('1234'), isFalse);
+    expect(await vault.verifyVaultPin('9999'), isTrue);
+  });
 }
 
 void mockEncryptedStorage() {

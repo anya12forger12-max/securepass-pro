@@ -208,7 +208,22 @@ class VaultService {
     }
   }
 
-  Future<void> setVaultPin(String pin) async {
+  /// Create or change the vault PIN.
+  ///
+  /// Changing an existing PIN requires the current PIN: without this check,
+  /// anyone with a moment of access to an unlocked app could overwrite the
+  /// PIN, unlock the vault and permanently lock out the real owner. Returns
+  /// false (without touching the stored credential) on a failed re-auth.
+  Future<bool> setVaultPin(String pin, {String? currentPin}) async {
+    if (_vaultPin != null) {
+      if (currentPin == null || !await verifyVaultPin(currentPin)) {
+        AppLogger.instance.warning(
+          'Vault PIN change rejected: current PIN missing or incorrect',
+          category: 'VaultService',
+        );
+        return false;
+      }
+    }
     _hashChars = _randomSalt();
     _vaultPin = await _derivePbkdf2('$_hashChars:$pin');
     await _persist();
@@ -216,6 +231,7 @@ class VaultService {
       'Vault PIN set',
       category: 'VaultService',
     );
+    return true;
   }
 
   Future<bool> verifyVaultPin(String pin) async {

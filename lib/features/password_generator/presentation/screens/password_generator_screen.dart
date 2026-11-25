@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:securepass_pro/services/clipboard_service.dart';
 
 import 'package:securepass_pro/core/crypto/credential_generator.dart';
 import 'package:securepass_pro/domain/entities/analysis_report.dart';
@@ -38,7 +38,7 @@ class _PasswordGeneratorScreenState extends State<PasswordGeneratorScreen> {
   }
 
   Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: _result));
+    await EnhancedClipboardService.instance.copy(_result);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Password copied to clipboard')));

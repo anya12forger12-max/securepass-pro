@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:securepass_pro/services/clipboard_service.dart';
 
 import 'package:securepass_pro/core/crypto/credential_generator.dart';
 
@@ -32,7 +32,7 @@ class _UuidGeneratorScreenState extends State<UuidGeneratorScreen> {
   }
 
   Future<void> _copyAll() async {
-    await Clipboard.setData(ClipboardData(text: _result));
+    await EnhancedClipboardService.instance.copy(_result);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('UUIDs copied to clipboard')),
@@ -40,7 +40,7 @@ class _UuidGeneratorScreenState extends State<UuidGeneratorScreen> {
   }
 
   Future<void> _copySingle(String uuid) async {
-    await Clipboard.setData(ClipboardData(text: uuid));
+    await EnhancedClipboardService.instance.copy(uuid);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('UUID copied to clipboard')),

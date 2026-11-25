@@ -36,9 +36,29 @@ class AuthService {
   String? get signedInEmail =>
       PreferencesStorage.instance.getString(AppConstants.loginEmailKey);
 
-  /// Creates (or replaces) the local account and persists its salted
-  /// PBKDF2-HMAC-SHA256 credential digest plus the onboarding marker.
-  Future<void> createAccount(String email, String password) async {
+  /// Creates the local account and persists its salted PBKDF2-HMAC-SHA256
+  /// credential digest plus the onboarding marker.
+  ///
+  /// An existing account can only be replaced by proving the current
+  /// credentials. Otherwise the always-reachable "Create Account" screen on
+  /// an unlocked device could silently overwrite the owner's login and grant
+  /// instant access to the attacker.
+  Future<void> createAccount(
+    String email,
+    String password, {
+    String? currentPassword,
+  }) async {
+    if (hasAccount) {
+      final currentEmail = signedInEmail ?? '';
+      if (currentPassword == null ||
+          currentEmail.isEmpty ||
+          !await verify(currentEmail, currentPassword)) {
+        throw StateError(
+          'An account already exists. Sign in with its current credentials '
+          'before changing them.',
+        );
+      }
+    }
     final stored = await _deriveStoredValue(email.trim(), password);
     await PreferencesStorage.instance
         .setString(AppConstants.loginPinKey, stored);

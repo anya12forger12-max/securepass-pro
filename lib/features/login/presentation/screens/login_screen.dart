@@ -169,14 +169,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 12),
                 ],
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: OutlinedButton(
-                    onPressed: _busy ? null : () => context.go('/register'),
-                    child: const Text('Create Account'),
+                if (!AuthService().hasAccount)
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: OutlinedButton(
+                      onPressed: _busy ? null : () => context.go('/register'),
+                      child: const Text('Create Account'),
+                    ),
                   ),
-                ),
                 const SizedBox(height: 24),
                 Semantics(
                   label: 'Sign in button',

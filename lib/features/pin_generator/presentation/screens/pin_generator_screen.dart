@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:securepass_pro/services/clipboard_service.dart';
 
 import 'package:securepass_pro/core/crypto/credential_generator.dart';
 import 'package:securepass_pro/domain/entities/pin_config.dart';
@@ -33,7 +33,7 @@ class _PinGeneratorScreenState extends State<PinGeneratorScreen> {
   }
 
   Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: _result));
+    await EnhancedClipboardService.instance.copy(_result);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('PIN copied to clipboard')));
