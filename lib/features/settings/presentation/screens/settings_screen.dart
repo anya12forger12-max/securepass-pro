@@ -148,6 +148,7 @@ class _SecurityDialogState extends State<_SecurityDialog> {
 
   late final VaultService vault = widget.vault;
   final _pinController = TextEditingController();
+  final _currentPinController = TextEditingController();
   late int selected = _nearestAutoLockMinutes(vault.autoLockSeconds);
   String? _pinError;
   bool _settingPin = false;
@@ -155,6 +156,7 @@ class _SecurityDialogState extends State<_SecurityDialog> {
   @override
   void dispose() {
     _pinController.dispose();
+    _currentPinController.dispose();
     super.dispose();
   }
 
@@ -165,14 +167,29 @@ class _SecurityDialogState extends State<_SecurityDialog> {
       setState(() => _pinError = 'PIN must be at least 4 characters');
       return;
     }
+    if (!wasNew && _currentPinController.text.trim().isEmpty) {
+      setState(() => _pinError = 'Enter your current vault PIN');
+      return;
+    }
     setState(() {
       _settingPin = true;
       _pinError = null;
     });
-    await vault.setVaultPin(pin);
-    vault.setAutoLockSeconds(selected * 60);
+    final changed = await vault.setVaultPin(
+      pin,
+      currentPin: wasNew ? null : _currentPinController.text.trim(),
+    );
     if (!mounted) return;
+    if (!changed) {
+      setState(() {
+        _settingPin = false;
+        _pinError = 'Current vault PIN is incorrect';
+      });
+      return;
+    }
+    vault.setAutoLockSeconds(selected * 60);
     _pinController.clear();
+    _currentPinController.clear();
     setState(() => _settingPin = false);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -214,7 +231,24 @@ class _SecurityDialogState extends State<_SecurityDialog> {
             const SizedBox(height: 16),
             Text('Vault PIN', style: theme.textTheme.titleSmall),
             const SizedBox(height: 8),
+            if (!_isNew) ...[
+              TextField(
+                key: const Key('current-vault-pin'),
+                controller: _currentPinController,
+                obscureText: true,
+                keyboardType: TextInputType.number,
+                maxLength: 12,
+                decoration: const InputDecoration(
+                  labelText: 'Current vault PIN',
+                  prefixIcon: Icon(Icons.lock_outline),
+                  border: OutlineInputBorder(),
+                  counterText: '',
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             TextField(
+              key: const Key('new-vault-pin'),
               controller: _pinController,
               obscureText: true,
               keyboardType: TextInputType.number,

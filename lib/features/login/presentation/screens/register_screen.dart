@@ -40,12 +40,25 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       );
       return;
     }
+    final auth = AuthService();
+    if (auth.hasAccount) {
+      // Never offer to replace an existing local login from the public
+      // registration screen. Credential changes must prove the old password.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('An account already exists. Sign in instead.'),
+        ),
+      );
+      if (!mounted) return;
+      context.go('/login');
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await AuthService().createAccount(
+      await auth.createAccount(
         _emailController.text.trim(),
         _passwordController.text,
       );

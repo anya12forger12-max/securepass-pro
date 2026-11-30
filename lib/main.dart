@@ -168,6 +168,14 @@ Future<void> _initializeServices() async {
     PreferencesStorage.instance,
     description: 'SharedPreferences wrapper',
   );
+  // Registers lifecycle clearing and removes any secret left on the clipboard
+  // by a process that died before its in-memory auto-clear timer fired.
+  await EnhancedClipboardService.instance.initialize();
+  serviceRegistry.register(
+    'enhanced_clipboard',
+    EnhancedClipboardService.instance,
+    description: 'Clipboard auto-clear and lifecycle monitoring',
+  );
   await AppConfigManager.instance.load();
   serviceRegistry.register(
     'app_config',

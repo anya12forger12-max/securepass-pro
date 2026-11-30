@@ -57,14 +57,46 @@ void main() {
     );
   });
 
-  test('every createAccount derives a fresh random salt', () async {
+  test('credential rotation derives a fresh random salt', () async {
     await AuthService().createAccount('a@b.com', 'password123');
     final first =
         PreferencesStorage.instance.getString(AppConstants.loginPinKey);
-    await AuthService().createAccount('a@b.com', 'password123');
+    await AuthService().createAccount(
+      'a@b.com',
+      'newpassword123',
+      currentPassword: 'password123',
+    );
     final second =
         PreferencesStorage.instance.getString(AppConstants.loginPinKey);
     expect(first, isNot(equals(second)));
+    expect(await AuthService().verify('a@b.com', 'newpassword123'), isTrue);
+  });
+
+  test('createAccount cannot replace an account without the current password',
+      () async {
+    await AuthService().createAccount('owner@example.com', 'password123');
+
+    expect(
+      AuthService().createAccount('attacker@example.com', 'password123'),
+      throwsStateError,
+    );
+    expect(
+      AuthService().createAccount(
+        'attacker@example.com',
+        'password123',
+        currentPassword: 'wrongpassword',
+      ),
+      throwsStateError,
+    );
+    expect(
+      PreferencesStorage.instance.getString(AppConstants.loginEmailKey),
+      'owner@example.com',
+    );
+    expect(await AuthService().verify('owner@example.com', 'password123'), isTrue);
+    expect(
+      await AuthService().verify('attacker@example.com', 'password123'),
+      isFalse,
+    );
   });
 
   test('legacy base64 credential verifies and is migrated to PBKDF2', () async {
